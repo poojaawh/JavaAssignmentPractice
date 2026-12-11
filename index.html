@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java Practice &amp; Assignments — Bluebook Style</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <span class="badge" id="examBadge">JAVA PRACTICE</span>
+      <select id="testSelector" class="test-select" onchange="switchTestSet(this.value)" title="Select Assignment"></select>
+    </div>
+
+    <div class="header-center">
+      <span id="timerDisplay">60:00</span>
+      <button class="timer-btn" onclick="toggleTimer()" id="timerToggleBtn">Hide</button>
+    </div>
+
+    <div class="header-right">
+      <input type="text" id="studentName" class="student-input" placeholder="Student Name..." oninput="saveState()" />
+      <input type="password" id="studentPin" class="pin-input" placeholder="4-Digit PIN" maxlength="8" oninput="saveState()" title="Enter a secret PIN to save & resume your work in the cloud" />
+      <button class="btn-cloud-save" id="cloudSaveBtn" onclick="saveProgressToCloud()" title="Save your progress to the cloud so you can resume later on any device">☁ Save Cloud</button>
+      <button class="btn-cloud-resume" id="cloudResumeBtn" onclick="resumeProgressFromCloud()" title="Load your saved progress using your Name and PIN">☁ Resume</button>
+      <button class="btn-reset-all" onclick="clearAllForNewStudent()" title="Clear saved answers">New Student</button>
+      <button class="btn-submit" id="submitBtn" onclick="exportSubmission()">Finish &amp; Submit</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Side: Question -->
+    <div class="question-pane">
+      <div class="pane-topbar">
+        <span id="qLabel">Question 1</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="saveStatus" class="save-status">✓ Auto-saved</span>
+          <span id="qMarksBadge" style="color:#1d4ed8;"></span>
+          <button class="flag-btn" id="flagBtn" onclick="toggleFlag()">⚑ Mark for Review</button>
+        </div>
+      </div>
+      <div class="question-content" id="questionContent"></div>
+    </div>
+
+    <!-- Right Side: Code Editor + Java Console OR MCQ Options -->
+    <div class="editor-pane">
+      <div class="editor-topbar">
+        <span id="editorHeaderTitle">Main.java</span>
+        <div class="editor-actions" id="codeActions">
+          <button class="btn-run-java" id="runJavaBtn" onclick="runJavaCode()">▶ Run Java</button>
+          <button class="btn-small" onclick="resetStarterCode()">↺ Reset Starter Code</button>
+        </div>
+      </div>
+
+      <!-- Code Editor View -->
+      <div class="code-container" id="codeContainer">
+        <div class="line-numbers" id="lineNumbers">1</div>
+        <textarea id="codeEditor" class="code-editor" spellcheck="false" placeholder="// Write your Java code here..."></textarea>
+      </div>
+
+      <!-- Java Output Console + Standard Input Box -->
+      <div class="java-console" id="javaConsole">
+        <div class="console-header">
+          <span>Java Output Console (JDK 17)</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn-console-stdin" onclick="toggleStdinBox()" id="toggleStdinBtn">+ Standard Input (Scanner)</button>
+            <button class="btn-console-clear" onclick="clearJavaConsole()">Clear Output</button>
+          </div>
+        </div>
+        <div class="stdin-bar" id="stdinBar" style="display:none;">
+          <label for="javaStdin">Program Input (for <code style="color:#93c5fd;">Scanner</code>, separate inputs by new lines):</label>
+          <textarea id="javaStdin" class="stdin-input" rows="2" placeholder="Example:&#10;3&#10;150"></textarea>
+        </div>
+        <pre id="javaOutput" class="console-output">Click "▶ Run Java" to compile and execute your Java code...</pre>
+      </div>
+
+      <!-- MCQ View -->
+      <div class="mcq-box" id="mcqContainer" style="display:none;"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="q-pills" id="qPills"></div>
+    <div class="nav-buttons">
+      <button class="btn-nav" id="prevBtn" onclick="changeQuestion(-1)">← Previous</button>
+      <button class="btn-nav primary" id="nextBtn" onclick="changeQuestion(1)">Next →</button>
+    </div>
+  </footer>
+
+  <div id="printReport"></div>
+
+  <!-- 1. Test Catalog (Lists all available question files) -->
+  <script src="tests-catalog.js"></script>
+  <!-- 2. Main Application Engine -->
+  <script src="app.js"></script>
+</body>
+</html>

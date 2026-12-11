@@ -62,15 +62,18 @@
       <!-- Java Output Console + Standard Input Box -->
       <div class="java-console" id="javaConsole">
         <div class="console-header">
-          <span>Java Output Console (JDK 17)</span>
+          <span>Java Output Console (JDK 22)</span>
           <div style="display:flex; align-items:center; gap:8px;">
-            <button class="btn-console-stdin" onclick="toggleStdinBox()" id="toggleStdinBtn">+ Standard Input (Scanner)</button>
+            <button class="btn-console-stdin active" onclick="toggleStdinBox()" id="toggleStdinBtn">− Hide Input Box</button>
             <button class="btn-console-clear" onclick="clearJavaConsole()">Clear Output</button>
           </div>
         </div>
-        <div class="stdin-bar" id="stdinBar" style="display:none;">
-          <label for="javaStdin">Program Input (for <code style="color:#93c5fd;">Scanner</code>, separate inputs by new lines):</label>
-          <textarea id="javaStdin" class="stdin-input" rows="2" placeholder="Example:&#10;3&#10;150"></textarea>
+        <div class="stdin-bar" id="stdinBar">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="javaStdin"><strong>Program Inputs (for <code style="color:#93c5fd;">Scanner</code>):</strong> Enter each input value on a new line before clicking Run</label>
+            <button class="btn-stdin-clear" onclick="document.getElementById('javaStdin').value=''">Clear Inputs</button>
+          </div>
+          <textarea id="javaStdin" class="stdin-input" rows="3" placeholder="Enter all inputs here (one per line), e.g.:&#10;5&#10;3&#10;^"></textarea>
         </div>
         <pre id="javaOutput" class="console-output">Click "▶ Run Java" to compile and execute your Java code...</pre>
       </div>

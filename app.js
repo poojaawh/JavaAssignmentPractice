@@ -15,7 +15,7 @@ const lineNumbers = document.getElementById("lineNumbers");
 const FALLBACK_TESTS = [
   {
     id: "java_switch_medium",
-    label: "Unit 3: Switch Statements in Java (10 Questions — Medium)",
+    label: "Assignment 1: Switch Statements in Java (10 Questions — Medium)",
     file: "questions_switch_statements.js"
   }
 ];
@@ -296,13 +296,13 @@ function getSheetUrl() {
 }
 
 // =========================================================================
-// IN-BROWSER JAVA COMPILER & EXECUTION (WAND/COLIRU/PISTON API)
+// IN-BROWSER JAVA COMPILER & EXECUTION (WITH INTERACTIVE MULTI-INPUT)
 // =========================================================================
 function clearJavaConsole() {
   const outEl = document.getElementById("javaOutput");
   if (outEl) {
     outEl.className = "console-output";
-    outEl.textContent = 'Click "▶ Run Java" to compile and execute your Java code...';
+    outEl.textContent = 'Enter any Scanner inputs in the box above, then click "▶ Run Java"...';
   }
 }
 
@@ -313,43 +313,84 @@ function toggleStdinBox() {
   bar.style.display = isHidden ? "flex" : "none";
   if (isHidden) {
     btn.classList.add("active");
-    btn.textContent = "− Hide Standard Input";
+    btn.textContent = "− Hide Input Box";
   } else {
     btn.classList.remove("active");
-    btn.textContent = "+ Standard Input (Scanner)";
+    btn.textContent = "+ Show Input Box";
   }
+}
+
+// Count how many Scanner reads appear in the code so we can ask for each one interactively if the input box is empty!
+function detectScannerPrompts(code) {
+  const prompts = [];
+  const lines = code.split("\n");
+  let lastPrintMsg = "";
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith("//")) continue;
+
+    // Capture any System.out.print("...") right before a Scanner read
+    const printMatch = line.match(/System\.out\.print(?:ln)?\s*\(\s*"([^"]*)"/);
+    if (printMatch) {
+      lastPrintMsg = printMatch[1];
+    }
+
+    // Match Scanner method calls like sc.nextInt(), scan.nextDouble(), in.nextLine(), sc.next()
+    const scanRegex = /\b[a-zA-Z0-9_]+\.next(?:Int|Double|Float|Long|Short|Byte|Boolean|Line)?\s*\(/g;
+    let m;
+    while ((m = scanRegex.exec(line)) !== null) {
+      prompts.push(lastPrintMsg || `Enter input #${prompts.length + 1} (${m[0].replace("(", "")}):`);
+      lastPrintMsg = "";
+    }
+  }
+  return prompts;
 }
 
 async function runJavaCode() {
   const code = editor.value;
-  const stdinVal = document.getElementById("javaStdin").value || "";
+  const stdinBox = document.getElementById("javaStdin");
+  let finalStdin = stdinBox.value || "";
   const outEl = document.getElementById("javaOutput");
   const runBtn = document.getElementById("runJavaBtn");
 
-  // Auto-detect Scanner usage and prompt user if stdin box is empty
-  if (code.includes("Scanner") && stdinVal.trim() === "") {
+  // If code uses Scanner and the Input Box is currently empty, ask step-by-step for each input!
+  if (code.includes("Scanner") && finalStdin.trim() === "") {
     const bar = document.getElementById("stdinBar");
     if (bar.style.display === "none") toggleStdinBox();
-    const quickInput = window.prompt(
-      "Your program uses Scanner. Enter the input values your program should read (separate multiple inputs with spaces or commas):",
-      ""
-    );
-    if (quickInput !== null && quickInput.trim() !== "") {
-      document.getElementById("javaStdin").value = quickInput.replace(/,\s*/g, "\n");
+
+    const detectedPrompts = detectScannerPrompts(code);
+    const totalNeeded = detectedPrompts.length > 0 ? detectedPrompts.length : 1;
+    const collectedInputs = [];
+
+    for (let i = 0; i < totalNeeded; i++) {
+      const label = detectedPrompts[i] || `Enter input value #${i + 1}:`;
+      const val = window.prompt(
+        `Input ${i + 1} of ${totalNeeded}:\n${label}\n\n(Tip: Or click Cancel and type all inputs directly in the blue Input Box above the console)`,
+        ""
+      );
+      if (val === null) {
+        // User clicked Cancel — focus the multi-line input box so they can type freely
+        stdinBox.focus();
+        outEl.className = "console-output";
+        outEl.textContent = "Type all your program inputs in the blue 'Program Inputs' box above (one per line), then click '▶ Run Java'.";
+        return;
+      }
+      collectedInputs.push(val);
     }
+
+    finalStdin = collectedInputs.join("\n") + "\n";
+    stdinBox.value = collectedInputs.join("\n");
+  } else if (finalStdin !== "" && !finalStdin.endsWith("\n")) {
+    finalStdin += "\n";
   }
 
-  const finalStdin = document.getElementById("javaStdin").value || "";
-  const q = QUESTIONS[currentIdx];
-  const fileName = q.fileName || "Main.java";
-
   outEl.className = "console-output";
-  outEl.textContent = "Compiling and running Java (JDK 17)...";
+  outEl.textContent = "Compiling and running Java (JDK 22)...";
   runBtn.disabled = true;
   runBtn.textContent = "Running...";
 
   try {
-    // Primary Compiler API: Wandbox OpenJDK
     const response = await fetch("https://wandbox.org/api/compile.json", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -372,7 +413,12 @@ async function runJavaCode() {
       outEl.textContent = "Compilation Error:\n" + result.compiler_error;
     } else if (result.program_error) {
       outEl.className = "console-output error";
-      outEl.textContent = (result.program_output ? result.program_output + "\n" : "") + "Runtime Error:\n" + result.program_error;
+      const partialOut = result.program_output ? result.program_output + "\n\n" : "";
+      let hint = "";
+      if (result.program_error.includes("NoSuchElementException")) {
+        hint = "\n\n💡 Hint: Your program tried to read more Scanner inputs than were provided in the Program Inputs box! Add all required inputs (one per line) in the blue box above and click Run again.";
+      }
+      outEl.textContent = partialOut + "Runtime Error:\n" + result.program_error + hint;
     } else {
       outEl.className = "console-output";
       const outputText = result.program_output || "";
@@ -382,7 +428,7 @@ async function runJavaCode() {
     }
   } catch (err) {
     outEl.className = "console-output error";
-    outEl.textContent = "Could not reach the Java compiler service (" + err.message + ").\nCheck your internet connection and try again. Note: Make sure your class containing main() is named 'prog' or has 'public static void main(String[] args)'.";
+    outEl.textContent = "Could not reach the Java compiler service (" + err.message + ").\nCheck your internet connection and try again.";
   } finally {
     runBtn.disabled = false;
     runBtn.textContent = "▶ Run Java";
